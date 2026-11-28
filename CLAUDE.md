@@ -83,6 +83,8 @@ mvn test                                # 运行测试（需 Ollama + Redis Stac
 mvn test -pl ka-agent                   # 单模块测试
 mvn -pl ka-rag -Dtest=XxxTest test      # 单测试类
 mvn spring-boot:run -pl ka-webapp       # 启动（入口在 ka-webapp）
+mvn verify                              # 测试 + 覆盖率地板 + 静态检查（规则在 config/，只含现有代码零违规的规则）
+mvn checkstyle:check spotbugs:check pmd:check   # 只跑静态检查；跳过用 -Dcheckstyle.skip -Dspotbugs.skip -Dpmd.skip
 ```
 
 ### 测试前置依赖（⚠️ 非显而易见，踩过坑）

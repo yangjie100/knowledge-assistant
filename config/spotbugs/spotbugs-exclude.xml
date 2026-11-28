@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SpotBugs exclusion filter. Every entry is a finding that was reviewed and judged
+     "by design", with the reason next to it. Anything not listed here fails
+     `mvn verify` (threshold Medium, effort Max). To re-enable a check, delete its
+     entry and fix the code first.
+
+     Syntax note: top-level entries are OR'ed. A <Bug pattern=.../> alone excludes
+     that pattern everywhere; to limit a pattern to some classes, wrap both in <And>. -->
+<FindBugsFilter>
+
+    <!-- LLM prompt templates deliberately use "\n" so the prompt is identical on
+         every platform; %n would turn it into \r\n on Windows. -->
+    <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
+
+    <!-- Workflow beans keep the step list / route map they were constructed with.
+         That is wiring injected once at startup, not state a caller mutates later.
+         (Copying the route map would also change its iteration order, i.e. the
+         order of the route list in the router prompt.) -->
+    <And>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Or>
+            <Class name="com.knowledge.assistant.agent.workflow.ChainStep"/>
+            <Class name="com.knowledge.assistant.agent.workflow.impl.ChainWorkflow"/>
+            <Class name="com.knowledge.assistant.agent.workflow.RouterSelectorStep"/>
+            <Class name="com.knowledge.assistant.agent.workflow.impl.ParallelizationWorkflow"/>
+            <Class name="com.knowledge.assistant.agent.workflow.impl.RoutingWorkflow"/>
+        </Or>
+    </And>
+
+    <!-- Result records expose their List components through the generated
+         accessors. That is what a record is for: they carry data between layers
+         and hold no invariants. -->
+    <And>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Or>
+            <Class name="com.knowledge.assistant.rag.rerank.RerankRequest"/>
+            <Class name="com.knowledge.assistant.graph.model.ExtractionResult"/>
+            <Class name="com.knowledge.assistant.graph.model.GraphRetrievalResult"/>
+            <Class name="com.knowledge.assistant.graph.model.GraphRetrievalResult$EntitySubgraph"/>
+        </Or>
+    </And>
+
+    <!-- EmbeddingService stores chunk.getText() in Redis. Spring AI's Document.getText()
+         carries no nullability annotation (it is null for media-only documents), so
+         SpotBugs has to assume null. This path only sees chunks produced by a text
+         splitter, which always carry text; a null would fail at the Redis write, loudly. -->
+    <And>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+        <Class name="com.knowledge.assistant.rag.service.EmbeddingService"/>
+    </And>
+
+</FindBugsFilter>

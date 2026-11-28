@@ -1,0 +1,88 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1.3.dtd">
+
+<!-- Project checkstyle ruleset, enforced by `mvn verify` on main and test sources.
+
+     Selection rule: every check here has ZERO violations on the existing code and
+     is about correctness or a convention this project already declared, not
+     formatting. A check that would flag existing code is not added until that code
+     is cleaned up (ratchet, same policy as the JaCoCo floor in the root pom).
+     The first four checks mirror the per-turn Claude gate (unused imports, empty
+     catch, System.out, printStackTrace), so both gates agree.
+
+     Deliberately left out because of existing violations: line length, magic
+     numbers, star imports, import order, braces, Javadoc, method length,
+     unused local variables. -->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="error"/>
+
+  <!-- file level -->
+  <module name="FileLength">
+    <property name="max" value="800"/>
+  </module>
+  <module name="NewlineAtEndOfFile"/>
+  <module name="FileTabCharacter"/>
+
+  <module name="TreeWalker">
+    <!-- pre-commit checklist: same four checks as the per-turn gate -->
+    <module name="UnusedImports"/>
+    <module name="EmptyCatchBlock">
+      <property name="exceptionVariableName" value="expected|ignore|ignored"/>
+    </module>
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="System\.out\.print"/>
+      <property name="message" value="forbidden: System.out.print, use SLF4J logging"/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="\.printStackTrace\s*\("/>
+      <property name="message" value="forbidden: printStackTrace(), use log.error(msg, e)"/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+
+    <!-- threading: use a managed executor, never a raw thread -->
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="new\s+Thread\s*\("/>
+      <property name="message" value="forbidden: new Thread(), use a managed executor"/>
+      <property name="ignoreComments" value="true"/>
+    </module>
+
+    <!-- imports and structure -->
+    <module name="RedundantImport"/>
+    <module name="PackageDeclaration"/>
+    <module name="OuterTypeFilename"/>
+
+    <!-- correctness -->
+    <module name="EmptyBlock">
+      <property name="option" value="TEXT"/>
+    </module>
+    <module name="EmptyStatement"/>
+    <module name="EqualsHashCode"/>
+    <module name="CovariantEquals"/>
+    <module name="StringLiteralEquality"/>
+    <module name="MissingOverride"/>
+    <module name="FallThrough"/>
+    <module name="DefaultComesLast"/>
+    <module name="MissingSwitchDefault"/>
+    <module name="UpperEll"/>
+    <module name="NoFinalizer"/>
+
+    <!-- modifiers -->
+    <module name="ModifierOrder"/>
+    <module name="RedundantModifier"/>
+    <module name="ArrayTypeStyle"/>
+
+    <!-- naming: PascalCase types, camelCase members, lower-case packages -->
+    <module name="PackageName"/>
+    <module name="TypeName"/>
+    <module name="MemberName"/>
+    <module name="MethodName"/>
+    <module name="ParameterName"/>
+    <module name="LocalVariableName"/>
+    <module name="StaticVariableName"/>
+    <module name="CatchParameterName"/>
+  </module>
+</module>

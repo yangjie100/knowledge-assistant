@@ -37,6 +37,12 @@
              mcp+graph have no tests (check auto-skips). Ratchet per module by
              overriding this property in the module pom. -->
         <jacoco.line.min>0.40</jacoco.line.min>
+        <!-- Static analysis rulesets (plugins in <build>). These paths assume a module
+             directory directly below the repo root, so `cd ka-x && mvn verify` works;
+             the aggregator itself is covered by the root-only profile at the bottom. -->
+        <checkstyle.config.location>${project.basedir}/../config/checkstyle/checkstyle.xml</checkstyle.config.location>
+        <pmd.ruleset.location>${project.basedir}/../config/pmd/pmd-ruleset.xml</pmd.ruleset.location>
+        <spotbugs.exclude.location>${project.basedir}/../config/spotbugs/spotbugs-exclude.xml</spotbugs.exclude.location>
     </properties>
 
     <dependencies>
@@ -142,7 +148,93 @@
                     </execution>
                 </executions>
             </plugin>
+
+            <!-- Static analysis gates, enforced at `mvn verify` together with the
+                 coverage check. Each ruleset contains only rules with zero violations
+                 on the existing code (ratchet, same policy as the coverage floor), so
+                 the gates block new problems without a big-bang cleanup.
+                 Run alone:  mvn checkstyle:check spotbugs:check pmd:check
+                 Skip:       -Dcheckstyle.skip -Dspotbugs.skip -Dpmd.skip -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <configuration>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                    <consoleOutput>true</consoleOutput>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>checkstyle-check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>4.10.5.0</version>
+                <configuration>
+                    <effort>Max</effort>
+                    <threshold>Medium</threshold>
+                    <xmlOutput>true</xmlOutput>
+                    <excludeFilterFile>${spotbugs.exclude.location}</excludeFilterFile>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>spotbugs-check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-pmd-plugin</artifactId>
+                <version>3.28.0</version>
+                <configuration>
+                    <rulesets>
+                        <ruleset>${pmd.ruleset.location}</ruleset>
+                    </rulesets>
+                    <includeTests>true</includeTests>
+                    <linkXRef>false</linkXRef>
+                    <printFailingErrors>true</printFailingErrors>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>pmd-check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
+
+    <!-- Active only in the repo root, where config/ lives (the modules sit one level
+         below and use the ../config paths above). Without it the aggregator would
+         resolve its rulesets to a directory outside the repository. -->
+    <profiles>
+        <profile>
+            <id>static-analysis-rulesets-at-root</id>
+            <activation>
+                <file>
+                    <exists>${project.basedir}/config/pmd/pmd-ruleset.xml</exists>
+                </file>
+            </activation>
+            <properties>
+                <checkstyle.config.location>${project.basedir}/config/checkstyle/checkstyle.xml</checkstyle.config.location>
+                <pmd.ruleset.location>${project.basedir}/config/pmd/pmd-ruleset.xml</pmd.ruleset.location>
+                <spotbugs.exclude.location>${project.basedir}/config/spotbugs/spotbugs-exclude.xml</spotbugs.exclude.location>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>
