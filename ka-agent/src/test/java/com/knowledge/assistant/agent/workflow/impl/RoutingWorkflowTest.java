@@ -101,4 +101,24 @@ class RoutingWorkflowTest {
         assertTrue(r3.isSuccess());
         assertEquals("GEN", r3.getContent());
     }
+
+    @Test
+    @DisplayName("Routing workflow should fail instead of reporting success when the routed step returns null")
+    void shouldFailWhenRoutedStepReturnsNull() {
+        // Given — ChatClientStep.content() can return null on an empty model response
+        WorkflowStep router = new ChainWorkflowTest.StubStep("router", s -> "general");
+        Map<String, WorkflowStep> stepMap = new LinkedHashMap<>();
+        stepMap.put("general", new ChainWorkflowTest.StubStep("general", s -> null));
+
+        RoutingWorkflow workflow = new RoutingWorkflow(router, stepMap);
+
+        // When
+        WorkflowResponse response = workflow.execute(new WorkflowRequest("test"));
+
+        // Then — the old behaviour reported success=true with content=null
+        assertFalse(response.isSuccess(),
+                "null content from the routed step must not be reported as success");
+        assertTrue(response.getErrorMessage().contains("step [general] returned empty content"),
+                "expected clear empty-content failure, got: " + response.getErrorMessage());
+    }
 }

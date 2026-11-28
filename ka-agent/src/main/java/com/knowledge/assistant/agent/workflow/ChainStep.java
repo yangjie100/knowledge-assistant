@@ -1,5 +1,6 @@
 package com.knowledge.assistant.agent.workflow;
 
+import com.knowledge.assistant.common.exception.AiServiceException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -25,6 +26,11 @@ public class ChainStep implements WorkflowStep {
         String current = input;
         for (WorkflowStep step : steps) {
             current = step.execute(current);
+            if (current == null || current.isBlank()) {
+                // Null fed into the next step surfaces as an NPE or as a false success upstream
+                log.warn("Chain step [{}] returned empty content", step.name());
+                throw new AiServiceException("Chain step [" + step.name() + "] returned empty content");
+            }
         }
         return current;
     }

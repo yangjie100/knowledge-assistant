@@ -4,6 +4,7 @@ import com.knowledge.assistant.agent.workflow.Workflow;
 import com.knowledge.assistant.agent.workflow.WorkflowRequest;
 import com.knowledge.assistant.agent.workflow.WorkflowResponse;
 import com.knowledge.assistant.agent.workflow.WorkflowStep;
+import com.knowledge.assistant.common.exception.AiServiceException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -61,6 +62,11 @@ public class ParallelizationWorkflow implements Workflow {
                 CompletableFuture<Map.Entry<String, String>> future = CompletableFuture.supplyAsync(() -> {
                     log.info("Executing step: {}", step.name());
                     String result = step.execute(input.question());
+                    if (result == null || result.isBlank()) {
+                        // Map.entry rejects null values, and an empty model response is a failed step
+                        throw new AiServiceException(
+                                "Parallel step [" + step.name() + "] returned empty content");
+                    }
                     return Map.entry(step.name(), result);
                 }, executor);
                 futures.add(future);
@@ -88,8 +94,9 @@ public class ParallelizationWorkflow implements Workflow {
         } catch (TimeoutException e) {
             // Do not let a stuck LLM call hold the calling thread forever: cancel not-yet-started
             // steps and degrade to an error response at the timeout boundary. NOTE: cancel(true)
-            // does NOT interrupt an already-running blocking LLM call — those are bounded by the
-            // RestClient read timeout (see RestClientTimeoutConfig), the actual release mechanism.
+            // does NOT interrupt an already-running blocking LLM call — those are released when
+            // the RestClient read timeout fires (see RestClientTimeoutConfig, which fails fast
+            // without retry), the actual release mechanism.
             log.error("Parallel workflow timed out after {}s, degrading", timeoutSeconds);
             futures.forEach(f -> f.cancel(true));
             return WorkflowResponse.builder()

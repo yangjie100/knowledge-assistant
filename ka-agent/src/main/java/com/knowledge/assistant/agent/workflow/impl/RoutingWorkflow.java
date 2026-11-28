@@ -52,6 +52,15 @@ public class RoutingWorkflow implements Workflow {
 
             log.info("Executing step: {}", step.name());
             String result = step.execute(input.question());
+            if (result == null || result.isBlank()) {
+                log.warn("Routed step [{}] returned empty content", step.name());
+                return WorkflowResponse.builder()
+                        .success(false)
+                        .errorMessage("Routing workflow failed: step [" + step.name()
+                                + "] returned empty content")
+                        .build();
+            }
+
             log.info("Routing workflow completed");
 
             return WorkflowResponse.builder()

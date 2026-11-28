@@ -98,4 +98,23 @@ class ParallelizationWorkflowTest {
             executor.shutdownNow();
         }
     }
+
+    @Test
+    @DisplayName("Parallel workflow should fail naming the step when a step returns null, not with an NPE")
+    void shouldFailNamingTheStepWhenAStepReturnsNull() {
+        // Given — the old behaviour failed with "Parallel workflow failed: ...NullPointerException"
+        WorkflowStep okStep = new ChainWorkflowTest.StubStep("ok", s -> "fine");
+        WorkflowStep nullStep = new ChainWorkflowTest.StubStep("null-step", s -> null);
+
+        ParallelizationWorkflow workflow = new ParallelizationWorkflow(Arrays.asList(okStep, nullStep));
+
+        // When
+        WorkflowResponse response = workflow.execute(new WorkflowRequest("test"));
+
+        // Then: an empty model response must not pass as a result
+        assertFalse(response.isSuccess(), "a null step result must fail the workflow, got: "
+                + response.getContent());
+        assertTrue(response.getErrorMessage().contains("Parallel step [null-step] returned empty content"),
+                response.getErrorMessage());
+    }
 }
